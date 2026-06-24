@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HCAKA Browser</title>
+    <style>
+        /* Base Themes and CSS Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 25%, #311042 50%, #1e1b4b 75%, #0f172a 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Ambient Dynamic Colorful "HCAKA" Wallpaper Overlay */
+        body::before {
+            content: "HCAKA";
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18vw;
+            font-weight: 900;
+            letter-spacing: -5px;
+            background: linear-gradient(45deg, rgba(236, 72, 153, 0.05), rgba(99, 102, 241, 0.08), rgba(20, 184, 166, 0.05));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            z-index: 0;
+            pointer-events: none;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        /* Top Browser Control Bar */
+        header {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+        }
+
+        .browser-brand {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(45deg, #38bdf8, #ec4899, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .search-bar-container {
+            flex: 1;
+            max-width: 600px;
+            margin: 0 20px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .auth-btn {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: white;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .ai-toggle-btn {
+            background: linear-gradient(135deg, #ec4899, #db2777);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Main Dashboard Frame */
+        main {
+            margin-top: 80px;
+            padding: 20px;
+            max-width: 1400px;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 968px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .left-column, .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Widgets Card Style */
+        .card {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            font-weight: 600;
+            border-left: 4px solid #ec4899;
+            padding-left: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Social Media Shortcuts Grid */
+        .shortcuts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 15px;
+        }
+
+        .shortcut-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: #cbd5e1;
+            transition: transform 0.2s;
+        }
+
+        .shortcut-item:hover {
+            transform: translateY(-5px);
+            color: #fff;
+        }
+
+        .shortcut-thumb {
+            width: 55px;
+            height: 55px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 22px;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        /* Platform Themed Mini-Thumbnails */
+        .sc-fb { background: #1877f2; }
+        .sc-yt { background: #ff0000; }
+        .sc-tw { background: #000000; border: 1px solid #333;}
+        .sc-ig { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); }
+        .sc-tt { background: #000000; }
+        .sc-rd { background: #ff4500; }
+
+        /* News Layout */
+        .news-item {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: 15px;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .news-img-placeholder {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border-radius: 8px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .news-content h4 {
+            font-size: 14px;
+            margin-bottom: 5px;
+            color: #f1f5f9;
+        }
+
+        .news-content p {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        /* Currency Data Layout */
+        .currency-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .currency-value {
+            font-weight: bold;
+            color: #10b981;
+        }
+
+        /* Locator Widget */
+        .locator-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .locator-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #10b981;
+        }
+
+        /* AI Side Drawer Chatbot Panel */
+        .ai-sidebar {
+            position: fixed;
+            top: 65px;
+            right: -360px;
+            width: 350px;
+            height: calc(100vh - 65px);
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: -5px 0 25px rgba(0,0,0,0.5);
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .ai-sidebar.open {
+            right: 0;
+        }
+
+        .ai-header {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            background: rgba(236, 72, 153, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ai-chat-space {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .msg {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            line-height: 1.4;
+        }
+
+        .msg.bot {
+            background: rgba(255,255,255,0.08);
+            color: #e2e8f0;
+            align-self: flex-start;
+            border-top-left-radius: 2px;
+        }
+
+        .msg.user {
+            background: #4f46e5;
+            color: white;
+            align-self: flex-end;
+            border-top-right-radius: 2px;
+        }
+
+        .ai-input-wrapper {
+            padding: 15px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            gap: 8px;
+        }
+
+        .ai-input {
+            flex: 1;
+            background: #0f172a;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: white;
+            outline: none;
+        }
+
+        /* Sign-in Overlay Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: #0f172a;
+            color: white;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Head -->
+    <header>
+        <div class="browser-brand">HCAKA</div>
+        <div class="search-bar-container">
+            <form onsubmit="handleSearch(event)">
+                <input type="text" id="searchBar" class="search-input" placeholder="Search with HCAKA Engine or enter code...">
+            </form>
+        </div>
+        <div class="header-actions">
+            <button class="ai-toggle-btn" onclick="toggleAI()">HCAKA AI Assistant</button>
+            <button class="auth-btn" id="loginBtn" onclick="toggleModal(true)">Sign In</button>
+        </div>
+    </header>
+
+    <!-- Side AI Chat Assistant Box -->
+    <div class="ai-sidebar" id="aiSidebar">
+        <div class="ai-header">
+            <span style="font-weight:700; color:#ec4899;">🤖 HCAKA Assistant</span>
+            <button onclick="toggleAI()" style="background:none; border:none; color:#94a3b8; cursor:pointer;">✕</button>
+        </div>
+        <div class="ai-chat-space" id="aiChatSpace">
+            <div class="msg bot">Hello! I am HCAKA, your web browser copilot. Ask me anything, or type instructions to modify your current browser workspace settings!</div>
+        </div>
+        <div class="ai-input-wrapper">
+            <input type="text" id="aiInputField" class="ai-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendAIMessage()">
+            <button onclick="sendAIMessage()" class="auth-btn" style="padding: 6px 12px; border-radius: 8px;">Send</button>
+        </div>
+    </div>
+
+    <!-- Main Workspace Dashboard layout -->
+    <main>
+        <div class="left-column">
+            <!-- App Bookmarks Grid -->
+            <div class="card">
+                <div class="card-title">Quick Access Links</div>
+                <div class="shortcuts-grid">
+                    <a href="https://facebook.com" target="_blank" class="shortcut-item">
+                        <div class="shortcut-thumb sc-fb">f</div><span>Facebook</span>
+                    </a>
+                    <a href="https://youtube.com" target="_blank" class="shortcut-item">
+                        <div class="shortcut-thumb sc-yt">Yt</div><span>YouTube</span>
+                    </a>
+                    <a href="https://x.com" target="_blank" class="shortcut-item">
+                        <div class="shortcut-thumb sc-tw">𝕏</div><span>X / Twitter</span>
+                    </a>
+                    <a href="https://instagram.com" target="_blank" class="shortcut-item">
+                        <div class="shortcut-thumb sc-ig">📸</div><span>Instagram</span>
+                    </a>
+                    <a href="https://tiktok.com" target="_blank" class="shortcut-item">
+                        <div class="shortcut-thumb sc-tt">🎵</div><span>TikTok</span>
+                    </a>
+                    <a href="https://reddit.com" target="_blank" class="shortcut-item">
+                        <div class="shortcut-thumb sc-rd">r/</div><span>Reddit</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Daily News Board Component (Refreshes automatically every 5 mins via logic array) -->
+            <div class="card">
+                <div class="card-title">
+                    <span>HCAKA Feed • Live Global Briefing</span>
+                    <span id="newsTimer" style="font-size:11px; color:#94a3b8; font-weight:normal;">Rotation: 5:00</span>
+                </div>
+                <div id="newsFeedBox">
+                    <!-- Loaded dynamically via scripts -->
+                </div>
+            </div>
+        </div>
+
+        <div class="right-column">
+            <!-- Locator Card Widget -->
+            <div class="card">
+                <div class="card-title">System Locator</div>
+                <div class="locator-box">
+                    <div class="locator-dot"></div>
+                    <div id="locationDetails">Acquiring secure location data metrics...</div>
+                </div>
+            </div>
+
+            <!-- Currencies Module -->
+            <div class="card">
+                <div class="card-title">World's Strongest Currencies <span style="font-size:11px; color:#94a3b8;">(1 USD)</span></div>
+                <div class="currency-row"><div>KWD (Kuwaiti Dinar)</div><div class="currency-value">$3.26</div></div>
+                <div class="currency-row"><div>BHD (Bahraini Dinar)</div><div class="currency-value">$2.66</div></div>
+                <div class="currency-row"><div>OMR (Omani Rial)</div><div class="currency-value">$2.60</div></div>
+                <div class="currency-row"><div>GBP (British Pound)</div><div class="currency-value">$1.34</div></div>
+                <div class="currency-row"><div>EUR (Eurozone Euro)</div><div class="currency-value">$1.15</div></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Sign In Modal -->
+    <div class="modal-overlay" id="authModal">
+        <div class="modal-content">
+            <h3 style="margin-bottom:15px;">Sign in to HCAKA</h3>
+            <input type="email" id="emailInput" class="modal-input" placeholder="Enter your email">
+            <input type="password" class="modal-input" placeholder="Password">
+            <div style="display:flex; gap:10px; justify-content:flex-end;">
+                <button onclick="toggleModal(false)" style="background:none; border:1px solid rgba(255,255,255,0.2); color:white; padding:8px 15px; border-radius:8px; cursor:pointer;">Cancel</button>
+                <button class="auth-btn" onclick="submitLogin()">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interface Controller Engine Scripts -->
+    <script>
+        // --- 1. Locator System Data Implementation ---
+        function runLocator() {
+            const output = document.getElementById('locationDetails');
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        output.innerHTML = `Lat: ${position.coords.latitude.toFixed(2)}°, Lon: ${position.coords.longitude.toFixed(2)}° <br><span style='font-size:11px;color:#94a3b8;'>Secure Browser Node Access Verified</span>`;
+                    },
+                    () => {
+                        // Safe fallback via generic telemetry
+                        fetch('https://ipapi.co/json/')
+                            .then(res => res.json())
+                            .then(data => {
+                                output.innerHTML = `${data.city || 'Accra'}, ${data.country_name || 'Ghana'} <br><span style='font-size:11px;color:#94a3b8;'>Network IP Route Detected</span>`;
+                            })
+                            .catch(() => {
+                                output.innerHTML = "Accra, Greater Accra (Default Network Port)";
+                            });
+                    }
+                );
+            } else {
+                output.innerHTML = "Location services unsupported by system frame.";
+            }
+        }
+        window.onload = () => { runLocator(); rotateNews(); startNewsTimer(); };
+
+        // --- 2. News Rotation Engine (5 Minute Interval Datasets) ---
+        const newsDatabase = [
+            [
+                { tag: "WORLD", title: "UN 2026 Sustainable Development Blueprint Urges Investment Boost", desc: "A new United Nations report highlights steps required to push past lingering economic bottlenecks across the developing South." },
+                { tag: "MARKETS", title: "Global Oil Supply Chain Adapts to Strait Routing Shocks", desc: "Energy corridors shift infrastructure investments toward regional pipelines to minimize oceanic trade blockades." },
+                { tag: "AI TECH", title: "Agentic AI Stacks Realize Measurable Growth Milestones", desc: "Corporate structures transition fully away from conversational bots into autonomous digital processing models." }
+            ],
+            [
+                { tag: "SCIENCE", title: "Bioloon Innovation Shows Promise For Oceanic Waste Reduction", desc: "UK labs reveal a natural latex derivative alternative that safely decomposes in nature within nine calendar months." },
+                { tag: "FINANCE", title: "Sovereign Web Protocols Disrupt Old Financing Standards", desc: "Global South leadership collaborates on specialized decentralization blocks for automated cross-border infrastructure funds." },
+                { tag: "CLIMATE", title: "Extreme Weather Insurance Gaps Prompt Consumer Action", desc: "Premium escalations across hit sectors globally challenge regional real estate structural models." }
+            ]
+        ];
+        
+        let newsIndex = 0;
+        let timeRemaining = 300; // 5 minutes in seconds
+
+        function rotateNews() {
+            const feedBox = document.getElementById('newsFeedBox');
+            feedBox.innerHTML = '';
+            const currentSet = newsDatabase[newsIndex];
+            
+            currentSet.forEach(item => {
+                feedBox.innerHTML += `
+                    <div class="news-item">
+                        <div class="news-img-placeholder">${item.tag}</div>
+                        <div class="news-content">
+                            <h4>${item.title}</h4>
+                            <p>${item.desc}</p>
+                        </div>
+                    </div>`;
+            });
+            newsIndex = (newsIndex + 1) % newsDatabase.length;
+        }
+
+        function startNewsTimer() {
+            setInterval(() => {
+                timeRemaining--;
+                if (timeRemaining <= 0) {
+                    timeRemaining = 300;
+                    rotateNews();
+                }
+                let mins = Math.floor(timeRemaining / 60);
+                let secs = timeRemaining % 60;
+                document.getElementById('newsTimer').innerText = `Rotation: ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            }, 1000);
+        }
+
+        // --- 3. Built-In Local Intelligent Assistant Frame Engine ---
+        function toggleAI() {
+            document.getElementById('aiSidebar').classList.toggle('open');
+        }
+
+        function sendAIMessage() {
+            const inputField = document.getElementById('aiInputField');
+            const chatSpace = document.getElementById('aiChatSpace');
+            const text = inputField.value.trim();
+            if(!text) return;
+
+            // Render User Input bubble
+            chatSpace.innerHTML += `<div class="msg user">${text}</div>`;
+            inputField.value = '';
+            chatSpace.scrollTop = chatSpace.scrollHeight;
+
+            // Generate contextual browser reply responses locally
+            setTimeout(() => {
+                let lowerText = text.toLowerCase();
+                let reply = "I am processing that inquiry inside your HCAKA environment. Let me query external web repositories.";
+                
+                if(lowerText.includes('hello') || lowerText.includes('hi')) {
+                    reply = "Hello! How can I assist your navigation in HCAKA browser today?";
+                } else if(lowerText.includes('news')) {
+                    reply = "Your live news stream refreshes automatically every five minutes. You can track the remaining countdown loop right at the top right header of the news component block.";
+                } else if(lowerText.includes('currency') || lowerText.includes('money')) {
+                    reply = "The sidebar is compiling the world's strongest standard assets. Currently, the Kuwaiti Dinar (KWD) sits atop international values trading at over 3.20 US Dollars.";
+                } else if(lowerText.includes('location') || lowerText.includes('where am i')) {
+                    reply = "I am tracking your network portal node via the System Locator dashboard card to map secure operational configurations.";
+                }
+                
+                chatSpace.innerHTML += `<div class="msg bot">${reply}</div>`;
+                chatSpace.scrollTop = chatSpace.scrollHeight;
+            }, 600);
+        }
+
+        // --- 4. Basic Core Redirects ---
+        function handleSearch(event) {
+            event.preventDefault();
+            const query = document.getElementById('searchBar').value;
+            if(query.trim() !== "") {
+                if(query.startsWith('http://') || query.startsWith('https://')) {
+                    window.open(query, '_blank');
+                } else {
+                    window.open('https://www.bing.com/search?q=' + encodeURIComponent(query), '_blank');
+                }
+            }
+        }
+
+        function toggleModal(show) { document.getElementById('authModal').style.display = show ? 'flex' : 'none'; }
+        function submitLogin() {
+            const email = document.getElementById('emailInput').value;
+            if(email) {
+                document.getElementById('loginBtn').innerText = email.split('@')[0].substring(0,8);
+                toggleModal(false);
+            }
+        }
+    </script>
+</body>
+</html>
